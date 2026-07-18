@@ -1,0 +1,2 @@
+package com.biblioteca.prestamo_service.service; import com.biblioteca.prestamo_service.dto.*; import java.util.*;
+public interface PrestamoService { PrestamoResponse crear(PrestamoRequest r); List<PrestamoResponse> listar(); PrestamoResponse buscar(Long id); List<PrestamoResponse> porUsuario(Long idUsuario); List<PrestamoResponse> activos(); PrestamoResponse devolver(Long id); int procesarVencidos(); }

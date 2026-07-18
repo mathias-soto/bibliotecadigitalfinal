@@ -1,0 +1,1 @@
+package com.biblioteca.reserva_service.dto; import java.time.LocalDate; public record ReservaResponse(Long id,Long idUsuario,String nombreUsuario,Long idLibro,String tituloLibro,LocalDate fechaReserva,LocalDate fechaExpiracion,String estado) {}

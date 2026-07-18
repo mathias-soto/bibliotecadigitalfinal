@@ -1,0 +1,164 @@
+# docker-stack.yml
+# ------------------------------------------------------------------------
+# Versión de docker-compose.yml adaptada para Docker Swarm.
+#
+# Diferencias clave respecto a docker-compose.yml:
+#   - No usa `build:` (Swarm no construye imágenes, solo las descarga/usa).
+#     Por eso hay que construir las imágenes ANTES con `docker compose build`
+#     (o usar las publicadas por el pipeline CI/CD en GHCR).
+#   - Agrega bloques `deploy:` con réplicas, política de reinicio y límites
+#     de recursos (esto no existe en `docker compose up`, solo aplica en Swarm).
+#   - Usa una red overlay explícita para que los servicios se comuniquen
+#     entre distintos nodos (manager/worker) del clúster.
+#
+# Uso (ver README.md sección "Docker Swarm" para el detalle completo):
+#
+#   docker compose build                     # construye las imágenes locales
+#   docker swarm init                        # inicializa el clúster (nodo manager)
+#   docker stack deploy -c docker-stack.yml biblioteca
+#   docker stack services biblioteca
+#   docker service scale biblioteca_libro-service=3
+# ------------------------------------------------------------------------
+
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports: ["3306:3306"]
+    volumes:
+      - biblioteca_mysql:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  localstack:
+    image: localstack/localstack:3.8
+    ports: ["4566:4566"]
+    environment:
+      SERVICES: sqs,lambda,iam,sts
+      DEBUG: "0"
+      LAMBDA_EXECUTOR: docker
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - biblioteca_localstack:/var/lib/localstack
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+      restart_policy:
+        condition: on-failure
+
+  eureka-server:
+    image: ${REGISTRY:-biblioteca/}eureka-server:1.0
+    ports: ["8761:8761"]
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+
+  auth-service:
+    image: ${REGISTRY:-biblioteca/}auth-service:1.0
+    ports: ["8081:8081"]
+    environment: &common
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: root
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRET: biblioteca-jwt-clave-secreta-super-segura-2026
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+        max_attempts: 3
+      resources:
+        limits:
+          memory: 512M
+
+  usuario-service:
+    image: ${REGISTRY:-biblioteca/}usuario-service:1.0
+    ports: ["8082:8082"]
+    environment: *common
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  libro-service:
+    image: ${REGISTRY:-biblioteca/}libro-service:1.0
+    ports: ["8083:8083"]
+    environment: *common
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  prestamo-service:
+    image: ${REGISTRY:-biblioteca/}prestamo-service:1.0
+    ports: ["8084:8084"]
+    environment:
+      <<: *common
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/biblioteca-recordatorios
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  reserva-service:
+    image: ${REGISTRY:-biblioteca/}reserva-service:1.0
+    ports: ["8085:8085"]
+    environment: *common
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  notificacion-service:
+    image: ${REGISTRY:-biblioteca/}notificacion-service:1.0
+    ports: ["8086:8086"]
+    environment:
+      <<: *common
+      MAIL_ENABLED: "false"
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+  api-gateway:
+    image: ${REGISTRY:-biblioteca/}api-gateway:1.0
+    ports: ["8080:8080"]
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRET: biblioteca-jwt-clave-secreta-super-segura-2026
+    networks: [biblioteca-net]
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: on-failure
+
+networks:
+  biblioteca-net:
+    driver: overlay
+    attachable: true
+
+volumes:
+  biblioteca_mysql:
+  biblioteca_localstack:

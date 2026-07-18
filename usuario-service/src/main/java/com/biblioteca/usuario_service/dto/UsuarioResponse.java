@@ -1,0 +1,1 @@
+package com.biblioteca.usuario_service.dto; public record UsuarioResponse(Long id,String nombre,String email,String telefono,String direccion,String rol,boolean activo) {}

@@ -1,0 +1,1 @@
+package com.biblioteca.notificacion_service.dto; import java.time.LocalDateTime; public record NotificacionResponse(Long id,Long idUsuario,String email,String tipo,String asunto,String mensaje,LocalDateTime fecha,String estado) {}

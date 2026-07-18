@@ -1,0 +1,1 @@
+package com.biblioteca.reserva_service.client.dto; public record UsuarioDTO(Long id,String nombre,String email,String telefono,String direccion,String rol,boolean activo) {}

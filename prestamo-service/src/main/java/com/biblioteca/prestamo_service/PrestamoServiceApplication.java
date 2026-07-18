@@ -1,0 +1,1 @@
+package com.biblioteca.prestamo_service; import org.springframework.boot.*; import org.springframework.boot.autoconfigure.*; import org.springframework.cloud.openfeign.EnableFeignClients; @SpringBootApplication @EnableFeignClients public class PrestamoServiceApplication { public static void main(String[] a){SpringApplication.run(PrestamoServiceApplication.class,a);} }

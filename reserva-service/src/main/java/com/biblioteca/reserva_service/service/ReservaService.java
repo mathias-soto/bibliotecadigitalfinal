@@ -1,0 +1,2 @@
+package com.biblioteca.reserva_service.service; import com.biblioteca.reserva_service.dto.*; import com.biblioteca.reserva_service.client.dto.LibroDTO; import java.util.*;
+public interface ReservaService { ReservaResponse crear(ReservaRequest r); List<ReservaResponse> listar(); ReservaResponse buscar(Long id); List<ReservaResponse> porUsuario(Long idUsuario); List<ReservaResponse> activas(); ReservaResponse cancelar(Long id); ReservaResponse completar(Long id); int procesarVencidas(); LibroDTO disponibilidad(Long idLibro); }

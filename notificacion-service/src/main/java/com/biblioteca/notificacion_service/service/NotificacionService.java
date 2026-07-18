@@ -1,0 +1,2 @@
+package com.biblioteca.notificacion_service.service; import com.biblioteca.notificacion_service.dto.*; import java.util.*;
+public interface NotificacionService { NotificacionResponse enviar(NotificacionRequest r); List<NotificacionResponse> listar(); NotificacionResponse buscar(Long id); List<NotificacionResponse> porUsuario(Long idUsuario); List<NotificacionResponse> porTipo(String tipo); NotificacionResponse reenviar(Long id); }

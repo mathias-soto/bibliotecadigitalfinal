@@ -1,0 +1,106 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: biblioteca-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports: ["3306:3306"]
+    volumes:
+      - biblioteca_mysql:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  eureka-server:
+    build: ./eureka-server
+    image: biblioteca/eureka-server:1.0
+    ports: ["8761:8761"]
+
+  localstack:
+    image: localstack/localstack:3.8
+    container_name: biblioteca-localstack
+    ports: ["4566:4566"]
+    environment:
+      SERVICES: sqs,lambda,iam,sts
+      DEBUG: "0"
+      LAMBDA_EXECUTOR: docker
+      DOCKER_HOST: unix:///var/run/docker.sock
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - biblioteca_localstack:/var/lib/localstack
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4566/_localstack/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+
+  auth-service:
+    build: ./auth-service
+    image: biblioteca/auth-service:1.0
+    ports: ["8081:8081"]
+    environment: &common
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: root
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRET: biblioteca-jwt-clave-secreta-super-segura-2026
+    depends_on: [mysql, eureka-server]
+
+  usuario-service:
+    build: ./usuario-service
+    image: biblioteca/usuario-service:1.0
+    ports: ["8082:8082"]
+    environment: *common
+    depends_on: [mysql, eureka-server]
+
+  libro-service:
+    build: ./libro-service
+    image: biblioteca/libro-service:1.0
+    ports: ["8083:8083"]
+    environment: *common
+    depends_on: [mysql, eureka-server]
+
+  prestamo-service:
+    build: ./prestamo-service
+    image: biblioteca/prestamo-service:1.0
+    ports: ["8084:8084"]
+    environment:
+      <<: *common
+      AWS_REGION: us-east-1
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/biblioteca-recordatorios
+    depends_on: [mysql, eureka-server, usuario-service, libro-service, notificacion-service, localstack]
+
+  reserva-service:
+    build: ./reserva-service
+    image: biblioteca/reserva-service:1.0
+    ports: ["8085:8085"]
+    environment: *common
+    depends_on: [mysql, eureka-server, usuario-service, libro-service]
+
+  notificacion-service:
+    build: ./notificacion-service
+    image: biblioteca/notificacion-service:1.0
+    ports: ["8086:8086"]
+    environment:
+      <<: *common
+      MAIL_ENABLED: "false"
+    depends_on: [mysql, eureka-server]
+
+  api-gateway:
+    build: ./api-gateway
+    image: biblioteca/api-gateway:1.0
+    ports: ["8080:8080"]
+    environment:
+      EUREKA_URL: http://eureka-server:8761/eureka/
+      JWT_SECRET: biblioteca-jwt-clave-secreta-super-segura-2026
+    depends_on: [eureka-server, auth-service, usuario-service, libro-service, prestamo-service, reserva-service, notificacion-service]
+
+volumes:
+  biblioteca_mysql:
+  biblioteca_localstack:

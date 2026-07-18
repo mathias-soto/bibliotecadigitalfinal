@@ -1,0 +1,1 @@
+package com.biblioteca.reserva_service.model; public enum EstadoReserva { ACTIVA, CANCELADA, COMPLETADA, VENCIDA }

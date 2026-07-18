@@ -1,0 +1,1 @@
+package com.biblioteca.notificacion_service.model; public enum TipoNotificacion { AVISO, ALERTA, RECORDATORIO, MULTA }

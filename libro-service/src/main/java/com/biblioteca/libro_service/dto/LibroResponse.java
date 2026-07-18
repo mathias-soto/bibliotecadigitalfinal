@@ -1,0 +1,1 @@
+package com.biblioteca.libro_service.dto; public record LibroResponse(Long id,String titulo,String categoria,String autor,String estado) {}

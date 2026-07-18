@@ -1,0 +1,3 @@
+package com.biblioteca.prestamo_service.model; import jakarta.persistence.*; import lombok.*; import java.math.*; import java.time.*;
+@Entity @Table(name="prestamos") @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class Prestamo { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; private Long idUsuario; private Long idLibro; private LocalDate fechaPrestamo; private LocalDate fechaVencimiento; private LocalDate fechaDevolucion; @Enumerated(EnumType.STRING) private EstadoPrestamo estado; private Integer diasAtraso; @Column(precision=12,scale=2) private BigDecimal multa; }

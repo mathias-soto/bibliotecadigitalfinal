@@ -1,0 +1,8 @@
+{
+  "Records": [
+    {
+      "messageId": "test-message-1",
+      "body": "{\"idUsuario\":1,\"email\":\"usuario@ejemplo.com\",\"tipo\":\"RECORDATORIO\",\"asunto\":\"Préstamo vencido\",\"mensaje\":\"El libro 'Cien años de soledad' está vencido con 3 día(s) de atraso. Multa actual: $3000\"}"
+    }
+  ]
+}

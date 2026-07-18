@@ -1,0 +1,11 @@
+target/
+.idea/
+*.iml
+.vscode/
+*.log
+.env
+mysql-data/
+infra/terraform/.terraform/
+infra/terraform/build/
+*.tfstate
+*.tfstate.backup

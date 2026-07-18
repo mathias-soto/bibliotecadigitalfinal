@@ -1,0 +1,1 @@
+package com.biblioteca.reserva_service.dto; import jakarta.validation.constraints.NotNull; import java.time.LocalDate; public record ReservaRequest(@NotNull Long idUsuario,@NotNull Long idLibro,LocalDate fechaExpiracion) {}

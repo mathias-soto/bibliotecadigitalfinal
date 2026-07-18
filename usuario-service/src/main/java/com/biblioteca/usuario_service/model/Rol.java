@@ -1,0 +1,1 @@
+package com.biblioteca.usuario_service.model; public enum Rol { ADMIN, BIBLIOTECARIO, USUARIO }

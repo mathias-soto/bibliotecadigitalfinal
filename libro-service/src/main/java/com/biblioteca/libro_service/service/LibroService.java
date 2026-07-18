@@ -1,0 +1,2 @@
+package com.biblioteca.libro_service.service; import com.biblioteca.libro_service.dto.*; import java.util.*;
+public interface LibroService { List<LibroResponse> listar(); LibroResponse buscar(Long id); LibroResponse crear(LibroRequest r); LibroResponse actualizar(Long id,LibroRequest r); LibroResponse cambiarEstado(Long id,String estado); void eliminar(Long id); List<LibroResponse> buscarTexto(String texto); List<LibroResponse> porCategoria(String categoria); List<LibroResponse> porAutor(String autor); List<LibroResponse> porEstado(String estado); }

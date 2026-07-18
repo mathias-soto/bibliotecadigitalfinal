@@ -1,0 +1,2 @@
+package com.biblioteca.reserva_service.client; import com.biblioteca.reserva_service.client.dto.LibroDTO; import org.springframework.cloud.openfeign.FeignClient; import org.springframework.web.bind.annotation.*;
+@FeignClient(name="libro-service") public interface LibroClient { @GetMapping("/api/libros/{id}") LibroDTO buscar(@PathVariable Long id); @PutMapping("/api/libros/{id}/estado/{estado}") LibroDTO cambiarEstado(@PathVariable Long id,@PathVariable String estado); }

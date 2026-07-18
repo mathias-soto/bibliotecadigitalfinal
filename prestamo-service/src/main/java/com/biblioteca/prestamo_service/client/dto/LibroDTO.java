@@ -1,0 +1,1 @@
+package com.biblioteca.prestamo_service.client.dto; public record LibroDTO(Long id,String titulo,String categoria,String autor,String estado) {}

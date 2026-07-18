@@ -1,0 +1,3 @@
+package com.biblioteca.notificacion_service.model; import jakarta.persistence.*; import lombok.*; import java.time.*;
+@Entity @Table(name="notificaciones") @Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+public class Notificacion { @Id @GeneratedValue(strategy=GenerationType.IDENTITY) private Long id; private Long idUsuario; @Column(nullable=false) private String email; @Enumerated(EnumType.STRING) private TipoNotificacion tipo; @Column(nullable=false) private String asunto; @Column(nullable=false,length=2000) private String mensaje; private LocalDateTime fecha; @Enumerated(EnumType.STRING) private EstadoNotificacion estado; }

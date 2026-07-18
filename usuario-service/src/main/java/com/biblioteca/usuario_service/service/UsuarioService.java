@@ -1,0 +1,2 @@
+package com.biblioteca.usuario_service.service; import com.biblioteca.usuario_service.dto.*; import java.util.*;
+public interface UsuarioService { List<UsuarioResponse> listar(); UsuarioResponse buscar(Long id); UsuarioResponse buscarPorEmail(String email); UsuarioResponse crear(UsuarioRequest r); UsuarioResponse actualizar(Long id,UsuarioRequest r); void eliminar(Long id); List<UsuarioResponse> porRol(String rol); }

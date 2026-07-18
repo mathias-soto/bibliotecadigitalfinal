@@ -1,0 +1,2 @@
+package com.biblioteca.prestamo_service.repository; import com.biblioteca.prestamo_service.model.*; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*;
+public interface PrestamoRepository extends JpaRepository<Prestamo,Long> { List<Prestamo> findByIdUsuarioOrderByFechaPrestamoDesc(Long idUsuario); List<Prestamo> findByEstado(EstadoPrestamo estado); boolean existsByIdLibroAndEstadoIn(Long idLibro,Collection<EstadoPrestamo> estados); }

@@ -1,0 +1,1 @@
+package com.biblioteca.prestamo_service.model; public enum EstadoPrestamo { ACTIVO, DEVUELTO, VENCIDO }

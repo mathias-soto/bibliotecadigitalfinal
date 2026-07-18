@@ -1,0 +1,4 @@
+# La función solo usa la librería estándar de Python (urllib, json, os, logging),
+# por lo que no requiere dependencias externas para ejecutar en Lambda/LocalStack.
+# Se deja este archivo por si se agregan librerías (p. ej. boto3 ya viene incluido
+# en el runtime de Lambda, no es necesario declararlo).

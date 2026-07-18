@@ -1,0 +1,1 @@
+package com.biblioteca.libro_service.model; public enum EstadoLibro { DISPONIBLE, RESERVADO, PRESTADO }

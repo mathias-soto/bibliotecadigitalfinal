@@ -1,0 +1,27 @@
+package com.biblioteca.prestamo_service.service;
+import com.biblioteca.prestamo_service.client.*; import com.biblioteca.prestamo_service.client.dto.*; import com.biblioteca.prestamo_service.dto.*; import com.biblioteca.prestamo_service.exception.*; import com.biblioteca.prestamo_service.messaging.RecordatorioEventPublisher; import com.biblioteca.prestamo_service.model.*; import com.biblioteca.prestamo_service.repository.*; import lombok.RequiredArgsConstructor; import lombok.extern.slf4j.Slf4j; import org.springframework.stereotype.Service; import java.math.*; import java.time.*; import java.time.temporal.ChronoUnit; import java.util.*;
+@Service @RequiredArgsConstructor @Slf4j
+public class PrestamoServiceImpl implements PrestamoService {
+  private final PrestamoRepository repository; private final LibroClient libroClient; private final UsuarioClient usuarioClient; private final NotificacionClient notificacionClient; private final RecordatorioEventPublisher recordatorioEventPublisher;
+  private static final BigDecimal MULTA_DIARIA=new BigDecimal("1000");
+  public PrestamoResponse crear(PrestamoRequest r){
+    UsuarioDTO u=usuario(r.idUsuario()); if(!u.activo())throw new ReglaNegocioException("El usuario está inactivo"); LibroDTO l=libro(r.idLibro());
+    if(!List.of("DISPONIBLE","RESERVADO").contains(l.estado().toUpperCase()))throw new ReglaNegocioException("El libro no puede prestarse. Estado actual: "+l.estado());
+    if(repository.existsByIdLibroAndEstadoIn(r.idLibro(),List.of(EstadoPrestamo.ACTIVO,EstadoPrestamo.VENCIDO)))throw new ReglaNegocioException("El libro ya tiene un préstamo activo");
+    int dias=r.diasPrestamo()==null?14:r.diasPrestamo(); if(dias<1||dias>60)throw new IllegalArgumentException("Los días de préstamo deben estar entre 1 y 60");
+    Prestamo p=repository.save(Prestamo.builder().idUsuario(r.idUsuario()).idLibro(r.idLibro()).fechaPrestamo(LocalDate.now()).fechaVencimiento(LocalDate.now().plusDays(dias)).estado(EstadoPrestamo.ACTIVO).diasAtraso(0).multa(BigDecimal.ZERO).build());
+    libroClient.cambiarEstado(r.idLibro(),"PRESTADO"); notificar(u,"AVISO","Préstamo registrado","Se registró el préstamo de '"+l.titulo()+"'. Fecha de devolución: "+p.getFechaVencimiento()); return map(p,u,l);
+  }
+  public List<PrestamoResponse> listar(){return repository.findAll().stream().map(this::map).toList();}
+  public PrestamoResponse buscar(Long id){return map(entidad(id));}
+  public List<PrestamoResponse> porUsuario(Long id){return repository.findByIdUsuarioOrderByFechaPrestamoDesc(id).stream().map(this::map).toList();}
+  public List<PrestamoResponse> activos(){List<Prestamo> todos=new ArrayList<>();todos.addAll(repository.findByEstado(EstadoPrestamo.ACTIVO));todos.addAll(repository.findByEstado(EstadoPrestamo.VENCIDO));return todos.stream().map(this::map).toList();}
+  public PrestamoResponse devolver(Long id){Prestamo p=entidad(id);if(p.getEstado()==EstadoPrestamo.DEVUELTO)throw new ReglaNegocioException("El préstamo ya fue devuelto");LocalDate hoy=LocalDate.now();int atraso=(int)Math.max(0,ChronoUnit.DAYS.between(p.getFechaVencimiento(),hoy));p.setFechaDevolucion(hoy);p.setDiasAtraso(atraso);p.setMulta(MULTA_DIARIA.multiply(BigDecimal.valueOf(atraso)));p.setEstado(EstadoPrestamo.DEVUELTO);repository.save(p);libroClient.cambiarEstado(p.getIdLibro(),"DISPONIBLE");UsuarioDTO u=usuario(p.getIdUsuario());LibroDTO l=libro(p.getIdLibro());if(atraso>0)notificar(u,"MULTA","Devolución con atraso","El libro '"+l.titulo()+"' fue devuelto con "+atraso+" día(s) de atraso. Multa: $"+p.getMulta());else notificar(u,"AVISO","Libro devuelto","El libro '"+l.titulo()+"' fue devuelto correctamente.");return map(p,u,l);}
+  public int procesarVencidos(){int total=0;for(Prestamo p:repository.findByEstado(EstadoPrestamo.ACTIVO)){if(p.getFechaVencimiento().isBefore(LocalDate.now())){int atraso=(int)ChronoUnit.DAYS.between(p.getFechaVencimiento(),LocalDate.now());p.setEstado(EstadoPrestamo.VENCIDO);p.setDiasAtraso(atraso);p.setMulta(MULTA_DIARIA.multiply(BigDecimal.valueOf(atraso)));repository.save(p);UsuarioDTO u=usuario(p.getIdUsuario());LibroDTO l=libro(p.getIdLibro());recordatorioEventPublisher.publicarRecordatorioVencido(u.id(),u.email(),l.titulo(),atraso,p.getMulta());total++;}}return total;}
+  private void notificar(UsuarioDTO u,String tipo,String asunto,String mensaje){try{notificacionClient.enviar(new NotificacionRequestDTO(u.id(),u.email(),tipo,asunto,mensaje));}catch(Exception e){log.warn("No se pudo enviar notificación: {}",e.getMessage());}}
+  private Prestamo entidad(Long id){return repository.findById(id).orElseThrow(()->new RecursoNoEncontradoException("Préstamo no encontrado"));}
+  private UsuarioDTO usuario(Long id){try{return usuarioClient.buscar(id);}catch(Exception e){throw new RecursoNoEncontradoException("Usuario no encontrado en usuario-service");}}
+  private LibroDTO libro(Long id){try{return libroClient.buscar(id);}catch(Exception e){throw new RecursoNoEncontradoException("Libro no encontrado en libro-service");}}
+  private PrestamoResponse map(Prestamo p){return map(p,usuario(p.getIdUsuario()),libro(p.getIdLibro()));}
+  private PrestamoResponse map(Prestamo p,UsuarioDTO u,LibroDTO l){return new PrestamoResponse(p.getId(),p.getIdUsuario(),u.nombre(),p.getIdLibro(),l.titulo(),p.getFechaPrestamo(),p.getFechaVencimiento(),p.getFechaDevolucion(),p.getEstado().name(),p.getDiasAtraso(),p.getMulta());}
+}

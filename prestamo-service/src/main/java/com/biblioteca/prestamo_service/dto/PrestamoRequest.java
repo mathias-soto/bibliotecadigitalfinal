@@ -1,0 +1,1 @@
+package com.biblioteca.prestamo_service.dto; import jakarta.validation.constraints.NotNull; public record PrestamoRequest(@NotNull Long idUsuario,@NotNull Long idLibro,Integer diasPrestamo) {}

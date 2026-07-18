@@ -1,0 +1,1 @@
+package com.biblioteca.prestamo_service.dto; import java.math.BigDecimal; import java.time.LocalDate; public record PrestamoResponse(Long id,Long idUsuario,String nombreUsuario,Long idLibro,String tituloLibro,LocalDate fechaPrestamo,LocalDate fechaVencimiento,LocalDate fechaDevolucion,String estado,Integer diasAtraso,BigDecimal multa) {}

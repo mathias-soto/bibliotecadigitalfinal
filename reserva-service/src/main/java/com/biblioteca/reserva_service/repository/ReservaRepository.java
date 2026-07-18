@@ -1,0 +1,2 @@
+package com.biblioteca.reserva_service.repository; import com.biblioteca.reserva_service.model.*; import org.springframework.data.jpa.repository.JpaRepository; import java.util.*;
+public interface ReservaRepository extends JpaRepository<Reserva,Long> { List<Reserva> findByIdUsuarioOrderByFechaReservaDesc(Long idUsuario); List<Reserva> findByEstado(EstadoReserva estado); boolean existsByIdLibroAndEstado(Long idLibro,EstadoReserva estado); }

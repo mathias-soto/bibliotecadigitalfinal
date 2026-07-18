@@ -1,0 +1,1 @@
+package com.biblioteca.prestamo_service.client.dto; public record NotificacionRequestDTO(Long idUsuario,String email,String tipo,String asunto,String mensaje) {}
