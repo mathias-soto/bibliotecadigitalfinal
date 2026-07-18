@@ -152,9 +152,3 @@ bash docs/e2e-test.sh
 Este script recorre el flujo completo: registro/login -> creación de usuario,
 libro y préstamo -> vencimiento -> publicación en la cola -> función
 serverless -> notificación registrada.
-
-### Guion para el video de presentación
-
-Ver [`docs/GUION_VIDEO.md`](docs/GUION_VIDEO.md): checklist punto por punto
-(mapeado a cada indicador IE2-IE17) con los comandos exactos a mostrar,
-pensado para grabar un video de 6-7 minutos sin improvisar.
